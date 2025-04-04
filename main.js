@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const fs = require("fs");
 const path = require("path");
 
@@ -9,9 +9,9 @@ app.whenReady().then(() => {
     width: 800,
     height: 600,
     webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, "preload.js"),
     },
   });
 
@@ -44,4 +44,12 @@ ipcMain.handle("get-folder-size", async (_, folderPath) => {
   }
 
   return getSize(folderPath);
+});
+
+ipcMain.handle("show-in-folder", async (_, path) => {
+  try {
+    shell.showItemInFolder(path);
+  } catch (error) {
+    console.error("Error showing item in folder:", error);
+  }
 });

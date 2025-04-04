@@ -2,73 +2,90 @@ document.getElementById("select-folder").addEventListener("click", async () => {
   const folderPath = await window.electron.selectFolder();
   if (folderPath) loadFolder(folderPath);
 });
-let folderHistory = []; // Stack to store navigation history
+let folderHistory = [];
 
 async function loadFolder(folderPath) {
   if (
     folderHistory.length === 0 ||
     folderHistory[folderHistory.length - 1] !== folderPath
   ) {
-    folderHistory.push(folderPath); // Add current folder to history
+    folderHistory.push(folderPath);
   }
 
   const folderInfo = await window.electron.getFolderSize(folderPath);
   const { data, totalSize } = folderInfo;
 
-  document.getElementById(
-    "folder-name"
-  ).innerText = `📂 Current Folder: ${folderPath}`;
+  document.getElementById("folder-name").innerHTML =
+    `📂 Current Folder: ${folderPath}`.replaceAll("/", "\\");
+
   document.getElementById(
     "total-size"
-  ).innerText = `🗂️ Total Size: ${formatSize(totalSize)}`;
+  ).innerHTML = `<span>🗂️</span><span>Total Size: ${formatSize(totalSize)} - ${
+    data.length
+  } item(s)</span>`;
 
   let fileList = document.getElementById("file-list");
   fileList.innerHTML = "";
 
   const getPercentage = (size) => {
+    if (size === 0) return 0;
+    if (size === totalSize) return 100;
     return ((size / totalSize) * 100).toFixed(5);
   };
 
-  // Add "Back" button if not in the root directory
   if (folderHistory.length > 1) {
     let backButton = document.createElement("li");
-    backButton.innerHTML = "⬅️ Back";
-    backButton.style.cursor = "pointer";
-    backButton.style.fontWeight = "bold";
+    backButton.innerHTML = `<span>⬅️</span><span>Back</span>`;
+    backButton.classList.add("back-button");
     backButton.onclick = goBack;
     fileList.appendChild(backButton);
   }
 
-  // Render files and folders
-  data.forEach((item) => {
-    let li = document.createElement("li");
+  const renderItem = (item) => {
+    const li = document.createElement("li");
     const percentage = getPercentage(item.size);
-    const size = formatSize(item.size)
-    const name = item.name
-    // const listItem = item.isFolder
-    //   ? `<span>📁 ${name} - ${percentage}</span><span>${size}</span>`
-    //   : `<span>📄 ${name} - ${percentage}</span><span>${size}</span>`;
+    const size = formatSize(item.size);
+    const name =
+      item.name.length > 20 ? item.name.slice(0, 20) + "..." : item.name;
     const icon = item.isFolder ? "📁" : "📄";
     const listItem = `
-    <li>
-        <div style="font-size: 35px">${icon}</div>
-        <div>
-            <div class="data-container">
-            <span>${name} - ${percentage}%</span>
-            <span>${size}</span>
-            </div>
-            <div class="used-bar-container">
-            <span class="used-bar-1" style="width:${percentage}%"></span>
-            <span class="used-bar-2" style="width:${100 - percentage}%"></span>
-            </div>
+    <div style="font-size: 35px">${icon}</div>
+    <div>
+        <div class="data-container">
+          <span>${name} - ${percentage}%</span>
+          <span>${size}</span>
         </div>
-    </li>`
+        <div class="used-bar-container">
+          <span class="used-bar-1" style="width:${percentage}%"></span>
+          <span class="used-bar-2" style="width:${100 - percentage}%"></span>
+        </div>
+    </div>`;
     li.innerHTML = `${listItem}`;
-    li.style.cursor = item.isFolder ? "pointer" : "default";
+    li.style.cursor = "pointer";
     li.onclick = () =>
-      item.isFolder && loadFolder(`${folderPath}/${name}`);
+      item.isFolder
+        ? loadFolder(`${folderPath}/${name}`)
+        : window.electron.showInFolder(`${folderPath}/${name}`);
     fileList.appendChild(li);
-  });
+  };
+
+  const listItemRender = (data, isFolder) => {
+    if (data.length === 0) return;
+    const itemCount = data.length;
+    const li = document.createElement("li");
+    li.classList.add("folder-count");
+    li.innerHTML = `<span>${itemCount} ${
+      isFolder ? "folder(s)" : "file(s)"
+    }</span>`;
+    fileList.appendChild(li);
+    data.sort((a, b) => b.size - a.size).forEach(renderItem);
+  };
+
+  const folderData = data.filter((item) => item.isFolder);
+  listItemRender(folderData, true);
+
+  const fileData = data.filter((item) => !item.isFolder);
+  listItemRender(fileData);
 }
 
 function goBack() {
@@ -79,6 +96,7 @@ function goBack() {
 }
 
 function formatSize(bytes) {
+  if (bytes === 0) return "0 B";
   const sizes = ["B", "KB", "MB", "GB", "TB"];
   let i = Math.floor(Math.log(bytes) / Math.log(1024));
   return (bytes / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
