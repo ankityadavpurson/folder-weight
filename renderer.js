@@ -15,14 +15,19 @@ async function loadFolder(folderPath) {
   const folderInfo = await window.electron.getFolderSize(folderPath);
   const { data, totalSize } = folderInfo;
 
-  document.getElementById("folder-name").innerHTML =
-    `📂 Current Folder: ${folderPath}`.replaceAll("/", "\\");
+  const folderNameElm = document.getElementById("folder-name");
+  folderNameElm.innerHTML = `📂 Current Folder: ${folderPath.replaceAll(
+    "/",
+    "\\"
+  )}`;
+  folderNameElm.title = folderPath;
+  folderNameElm.style.cursor = "pointer";
+  folderNameElm.onclick = () => window.electron.showInFolder(folderPath);
 
-  document.getElementById(
-    "total-size"
-  ).innerHTML = `<span>🗂️</span><span>Total Size: ${formatSize(totalSize)} - ${
-    data.length
-  } item(s)</span>`;
+  const totalSizeElm = document.getElementById("total-size");
+  totalSizeElm.innerHTML = `<span>🗂️</span><span>Total Size: ${formatSize(
+    totalSize
+  )} - ${data.length} item(s)</span>`;
 
   let fileList = document.getElementById("file-list");
   fileList.innerHTML = "";
@@ -45,14 +50,17 @@ async function loadFolder(folderPath) {
     const li = document.createElement("li");
     const percentage = getPercentage(item.size);
     const size = formatSize(item.size);
+    const fileType = item.isFolder ? "" : item.name.split(".").pop();
     const name =
-      item.name.length > 20 ? item.name.slice(0, 20) + "..." : item.name;
+      item.name.split(".")[0].length > 30
+        ? `${item.name.split(".")[0].slice(0, 30)}...${fileType}`
+        : item.name;
     const icon = item.isFolder ? "📁" : "📄";
     const listItem = `
     <div style="font-size: 35px">${icon}</div>
     <div>
         <div class="data-container">
-          <span>${name} - ${percentage}%</span>
+          <span title="${item.name}">${name} - ${percentage}%</span>
           <span>${size}</span>
         </div>
         <div class="used-bar-container">
@@ -64,8 +72,8 @@ async function loadFolder(folderPath) {
     li.style.cursor = "pointer";
     li.onclick = () =>
       item.isFolder
-        ? loadFolder(`${folderPath}/${name}`)
-        : window.electron.showInFolder(`${folderPath}/${name}`);
+        ? loadFolder(`${folderPath}/${item.name}`)
+        : window.electron.showInFolder(`${folderPath}/${item.name}`);
     fileList.appendChild(li);
   };
 
