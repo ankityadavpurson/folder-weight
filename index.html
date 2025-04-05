@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Folder Size Viewer</title>
+    <title>Folder Weights</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,6 +22,16 @@
     <h3 id="total-size"></h3>
     <div id="back-button-container"></div>
     <ul id="file-list"></ul>
+    <div id="loader">
+      <span>Loading ...</span>
+      <span id="loading-bar">
+        <span id="loading-bar-fill">
+          <div class="progress-container">
+            <div class="progress-bar" id="bar"></div>
+          </div>
+        </span>
+      </span>
+    </div>
     <script src="renderer.js"></script>
   </body>
 </html>

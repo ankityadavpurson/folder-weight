@@ -5,6 +5,7 @@ document.getElementById("select-folder").addEventListener("click", async () => {
 let folderHistory = [];
 
 async function loadFolder(folderPath) {
+  showLoader();
   if (
     folderHistory.length === 0 ||
     folderHistory[folderHistory.length - 1] !== folderPath
@@ -94,6 +95,8 @@ async function loadFolder(folderPath) {
 
   const fileData = data.filter((item) => !item.isFolder);
   listItemRender(fileData);
+
+  hideLoader();
 }
 
 function goBack() {
@@ -108,4 +111,18 @@ function formatSize(bytes) {
   const sizes = ["B", "KB", "MB", "GB", "TB"];
   let i = Math.floor(Math.log(bytes) / Math.log(1024));
   return (bytes / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
+}
+
+function showLoader() {
+  const loaderBarFIll = document.getElementById("loading-bar-fill");
+  if (loaderBarFIll) loaderBarFIll.style.width = "0%";
+  const loader = document.getElementById("loader");
+  if (loader) loader.style.display = "flex";
+}
+
+function hideLoader() {
+  const loaderBarFIll = document.getElementById("loading-bar-fill");
+  if (loaderBarFIll) loaderBarFIll.style.width = "0%";
+  const loader = document.getElementById("loader");
+  if (loader) loader.style.display = "none";
 }

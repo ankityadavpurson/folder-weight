@@ -1,5 +1,5 @@
 {
-  "name": "folder-json",
+  "name": "folder-weights",
   "version": "1.0.0",
   "description": "App for file and folder size",
   "main": "main.js",
