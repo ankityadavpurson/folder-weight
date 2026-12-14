@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "xedonium/Alert";
 import { AppBar } from "xedonium/AppBar";
 import { Backdrop } from "xedonium/Backdrop";
@@ -6,36 +6,39 @@ import { BodyText } from "xedonium/BodyText";
 import { Button } from "xedonium/Button";
 import { Card } from "xedonium/Card";
 import { Flex } from "xedonium/Flex";
-import { Grid } from "xedonium/Grid";
 import { Loader } from "xedonium/Loader";
-import { PageLayout } from "xedonium/PageLayout";
 import { Stack } from "xedonium/Stack";
-import { StatCard } from "xedonium/StatCard";
-import ArrowLeftIcon from "xedonium/icons/ArrowLeft";
-import ExternalLinkIcon from "xedonium/icons/ExternalLink";
-import FileIcon from "xedonium/icons/File";
-import FolderIcon from "xedonium/icons/Folder";
 import HardDriveIcon from "xedonium/icons/HardDrive";
-import ItemList from "./ItemList";
+import HomeIcon from "xedonium/icons/Home";
+import RefreshIcon from "xedonium/icons/RefreshCw";
+import Explorer from "./Explorer";
+import Recommendations from "./Recommendations";
 import { formatSize } from "./format";
 
 export default function App() {
-  // Opened folders, current one last, so Back can return to the previous one.
-  const [history, setHistory] = useState([]);
+  // The last scan: { rootPath, recommendations, skipped }. `view` is the folder open inside it.
   const [scan, setScan] = useState(null);
+  const [view, setView] = useState(null);
+  const [selected, setSelected] = useState(new Set());
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
 
-  const folderPath = history.at(-1);
+  useEffect(() => window.electron.onScanProgress(setProgress), []);
 
-  async function openFolder(nextHistory) {
+  async function scanFolder(path) {
     setLoading(true);
+    setProgress(null);
     setError(null);
-    const path = nextHistory.at(-1);
     try {
-      setScan(await window.electron.getFolderSize(path));
-      setHistory(nextHistory);
-      window.scrollTo(0, 0);
+      const result = await window.electron.scanFolder(path);
+      setScan({
+        rootPath: result.view.path,
+        recommendations: result.recommendations,
+        skipped: result.skipped,
+      });
+      setView(result.view);
+      setSelected(new Set());
     } catch {
       setError(
         `Could not read ${path}. It may have been moved, or you may not have permission to open it.`
@@ -47,115 +50,118 @@ export default function App() {
 
   async function selectFolder() {
     const path = await window.electron.selectFolder();
-    if (path) openFolder([path]);
+    if (path) scanFolder(path);
   }
 
-  function openItem(item) {
-    if (item.isFolder) openFolder([...history, item.path]);
-    else window.electron.showInFolder(item.path);
+  async function scanHome() {
+    scanFolder(await window.electron.getHomeFolder());
   }
 
-  const folders = scan?.data.filter((item) => item.isFolder) ?? [];
-  const files = scan?.data.filter((item) => !item.isFolder) ?? [];
+  async function openItem(item) {
+    if (!item.isFolder) {
+      window.electron.showInFolder(item.path);
+      return;
+    }
+    try {
+      setView(await window.electron.viewFolder(item.path));
+    } catch {
+      setError(`Could not open ${item.path}. Try scanning again.`);
+    }
+  }
+
+  function toggle(paths, checked) {
+    const next = new Set(selected);
+    for (const path of paths) {
+      if (checked) next.add(path);
+      else next.delete(path);
+    }
+    setSelected(next);
+  }
 
   return (
-    <Flex direction="column" gap={0} className="min-h-screen select-none">
+    <Flex
+      direction="column"
+      gap={0}
+      className="min-h-screen select-none lg:h-screen"
+    >
       <AppBar
         brand="folder-weight"
         logo={<HardDriveIcon className="h-5 w-5" />}
         brandHref="#"
-        actions={<Button onClick={selectFolder}>Select folder</Button>}
+        maxWidth="max-w-none"
+        actions={
+          <Flex gap={2}>
+            {scan && (
+              <Button
+                variant="secondary"
+                tooltip="Scan again"
+                aria-label="Scan again"
+                onClick={() => scanFolder(scan.rootPath)}
+              >
+                <RefreshIcon />
+              </Button>
+            )}
+            <Button onClick={selectFolder}>Select folder</Button>
+          </Flex>
+        }
       />
-      <PageLayout>
-        <Stack gap={6}>
-          {error && (
-            <Alert tone="danger" onClose={() => setError(null)}>
-              {error}
-            </Alert>
-          )}
 
-          {!scan && (
-            <Card title="No folder selected" headingLevel={2}>
+      <Stack as="main" gap={4} className="min-h-0 flex-1 p-4">
+        {error && (
+          <Alert tone="danger" onClose={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
+        {scan?.skipped > 0 && (
+          <Alert tone="warning">
+            {scan.skipped.toLocaleString()} item(s) could not be read, so the
+            sizes shown may be too low.
+          </Alert>
+        )}
+
+        {scan ? (
+          <Flex
+            direction="column"
+            gap={4}
+            className="min-h-0 flex-1 lg:flex-row"
+          >
+            <Explorer rootPath={scan.rootPath} view={view} onOpen={openItem} />
+            <Recommendations
+              recommendations={scan.recommendations}
+              selected={selected}
+              onToggle={toggle}
+            />
+          </Flex>
+        ) : (
+          <Card title="See what is using your space" headingLevel={2}>
+            <Stack gap={4}>
               <BodyText>
-                Select a folder to see how much space its files and folders use.
+                Scan a folder to see what takes up space in it and what you can
+                clean up. Scanning only reads, it never deletes anything.
               </BodyText>
-            </Card>
-          )}
-
-          {scan && (
-            <>
-              <Flex align="center" justify="between">
-                <BodyText className="min-w-0 truncate" title={folderPath}>
-                  {folderPath}
-                </BodyText>
-                <Flex gap={2} className="shrink-0">
-                  {history.length > 1 && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => openFolder(history.slice(0, -1))}
-                    >
-                      <ArrowLeftIcon /> Back
-                    </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    onClick={() => window.electron.showInFolder(folderPath)}
-                  >
-                    <ExternalLinkIcon /> Show in Explorer
-                  </Button>
-                </Flex>
+              <Flex gap={2} wrap>
+                <Button onClick={scanHome}>
+                  <HomeIcon /> Scan home folder
+                </Button>
+                <Button variant="secondary" onClick={selectFolder}>
+                  Choose a folder
+                </Button>
               </Flex>
-
-              <Grid cols={3} responsive={false}>
-                <StatCard
-                  label="Total size"
-                  value={formatSize(scan.totalSize)}
-                  icon={<HardDriveIcon />}
-                />
-                <StatCard
-                  label="Folders"
-                  value={folders.length}
-                  icon={<FolderIcon />}
-                />
-                <StatCard
-                  label="Files"
-                  value={files.length}
-                  icon={<FileIcon />}
-                />
-              </Grid>
-
-              {scan.skipped > 0 && (
-                <Alert tone="warning">
-                  {scan.skipped} item(s) could not be read, so the sizes shown
-                  may be too low.
-                </Alert>
-              )}
-
-              {scan.data.length === 0 && (
-                <BodyText>This folder is empty.</BodyText>
-              )}
-
-              <ItemList
-                key={`folders:${folderPath}`}
-                title="Folders"
-                items={folders}
-                totalSize={scan.totalSize}
-                onOpen={openItem}
-              />
-              <ItemList
-                key={`files:${folderPath}`}
-                title="Files"
-                items={files}
-                totalSize={scan.totalSize}
-                onOpen={openItem}
-              />
-            </>
-          )}
-        </Stack>
-      </PageLayout>
+            </Stack>
+          </Card>
+        )}
+      </Stack>
 
       <Backdrop open={loading}>
-        <Loader variant="card" label="Scanning folder" description="Large folders can take a while." />
+        <Loader
+          variant="card"
+          label="Scanning folder"
+          description={
+            progress
+              ? `${progress.files.toLocaleString()} files, ${formatSize(progress.size)}`
+              : "Large folders can take a few minutes."
+          }
+        />
       </Backdrop>
     </Flex>
   );

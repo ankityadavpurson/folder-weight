@@ -6,10 +6,10 @@ let mainWindow;
 
 app.whenReady().then(() => {
   mainWindow = new BrowserWindow({
-    width: 900,
-    height: 700,
+    width: 1280,
+    height: 820,
     minWidth: 480,
-    minHeight: 400,
+    minHeight: 480,
     title: "folder-weight",
     backgroundColor: "#252529",
     autoHideMenuBar: true,
@@ -32,19 +32,45 @@ ipcMain.handle("select-folder", async () => {
   return result.filePaths[0] || null;
 });
 
-// Scanning runs in a worker so a large folder does not freeze the window.
-ipcMain.handle(
-  "get-folder-size",
-  (_, folderPath) =>
-    new Promise((resolve, reject) => {
-      const worker = new Worker(path.join(__dirname, "scan-worker.js"), {
-        workerData: folderPath,
-      });
-      worker.once("message", resolve);
-      worker.once("error", reject);
-      worker.once("exit", () => reject(new Error("The scan stopped early")));
-    })
-);
+ipcMain.handle("get-home-folder", () => app.getPath("home"));
+
+// Scanning runs in a worker so a large folder does not freeze the window. The worker of the last successful scan
+// is kept, so opening folders inside it is instant.
+let scanner = null;
+let nextViewId = 0;
+
+ipcMain.handle("scan-folder", async (event, folderPath) => {
+  const worker = new Worker(path.join(__dirname, "scanner", "worker.js"), {
+    workerData: folderPath,
+  });
+  const result = await new Promise((resolve, reject) => {
+    worker.on("message", (message) => {
+      if (message.type === "scanned") resolve(message.result);
+      if (message.type === "progress")
+        event.sender.send("scan-progress", message);
+    });
+    worker.once("error", reject);
+    worker.once("exit", () => reject(new Error("The scan stopped early")));
+  });
+  scanner?.terminate();
+  scanner = worker;
+  return result;
+});
+
+ipcMain.handle("view-folder", (_, folderPath) => {
+  if (!scanner) throw new Error("No folder has been scanned");
+  const id = nextViewId++;
+  const worker = scanner;
+  return new Promise((resolve, reject) => {
+    worker.on("message", function onMessage(message) {
+      if (message.id !== id) return;
+      worker.off("message", onMessage);
+      if (message.error) reject(new Error(message.error));
+      else resolve(message.view);
+    });
+    worker.postMessage({ id, path: folderPath });
+  });
+});
 
 ipcMain.handle("show-in-folder", (_, itemPath) => {
   shell.showItemInFolder(path.normalize(itemPath));

@@ -29,7 +29,7 @@
     "files": [
       "main.js",
       "preload.js",
-      "scan-worker.js",
+      "scanner/**/*",
       "out/renderer/**/*"
     ],
     "win": {
