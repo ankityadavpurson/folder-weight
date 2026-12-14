@@ -12,7 +12,8 @@ app.whenReady().then(() => {
     minHeight: 480,
     title: "folder-weight",
     backgroundColor: "#252529",
-    autoHideMenuBar: true,
+    // The page draws its own title bar and window buttons (src/WindowControls.jsx).
+    titleBarStyle: "hidden",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       nodeIntegration: false,
@@ -20,10 +21,22 @@ app.whenReady().then(() => {
     },
   });
 
+  const sendMaximized = () =>
+    mainWindow.webContents.send("window-maximized", mainWindow.isMaximized());
+  mainWindow.on("maximize", sendMaximized);
+  mainWindow.on("unmaximize", sendMaximized);
+
   mainWindow.loadFile(path.join(__dirname, "out", "renderer", "index.html"));
 });
 
 app.on("window-all-closed", () => app.quit());
+
+ipcMain.handle("window-minimize", () => mainWindow.minimize());
+ipcMain.handle("window-toggle-maximize", () => {
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+});
+ipcMain.handle("window-close", () => mainWindow.close());
 
 ipcMain.handle("select-folder", async () => {
   const result = await dialog.showOpenDialog(mainWindow, {

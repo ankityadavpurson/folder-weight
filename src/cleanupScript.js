@@ -22,7 +22,7 @@ export function buildCleanupScript(recommendations, selected) {
     const lines = paths.map((path) =>
       recommendation.contentsOnly
         ? `Get-ChildItem -LiteralPath ${quote(path)} -Force | ForEach-Object { Remove-Target $_.FullName }`
-        : `Remove-Target ${quote(path)}`
+        : `Remove-Target ${quote(path)}`,
     );
     return [[`# ${recommendation.title}`, ...lines].join("\n")];
   });

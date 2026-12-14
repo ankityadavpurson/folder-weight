@@ -18,8 +18,8 @@ export default function ItemList({ title, items, totalSize, onOpen }) {
 
   return (
     <Stack gap={2}>
-      <Label as="h2">
-        {title} ({items.length})
+      <Label as="h3">
+        {title} ({items.length.toLocaleString()})
       </Label>
       <List
         items={items.slice(0, visible).map((item) => {
@@ -27,9 +27,9 @@ export default function ItemList({ title, items, totalSize, onOpen }) {
           return {
             key: item.path,
             leading: item.isFolder ? (
-              <FolderIcon className="h-6 w-6" />
+              <FolderIcon className="h-5 w-5 text-app-muted" />
             ) : (
-              <FileIcon className="h-6 w-6" />
+              <FileIcon className="h-5 w-5 text-app-muted" />
             ),
             primary: <span title={item.name}>{item.name}</span>,
             secondary: (
@@ -40,8 +40,14 @@ export default function ItemList({ title, items, totalSize, onOpen }) {
               />
             ),
             trailing: (
-              <Flex as="span" direction="column" align="end" className="w-20">
-                <span className="text-sm text-app-text">
+              <Flex
+                as="span"
+                direction="column"
+                gap={1}
+                align="end"
+                className="w-20"
+              >
+                <span className="text-sm font-medium text-app-text">
                   {formatSize(item.size)}
                 </span>
                 <span>{formatPercentage(percentage)}</span>

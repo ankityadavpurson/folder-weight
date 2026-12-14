@@ -37,7 +37,7 @@ export function layoutTreemap(items, { x, y, width, height }) {
       tiles.push(
         width >= height
           ? { item, x, y: y + offset, width: thickness, height: length }
-          : { item, x: x + offset, y, width: length, height: thickness }
+          : { item, x: x + offset, y, width: length, height: thickness },
       );
       offset += length;
     }

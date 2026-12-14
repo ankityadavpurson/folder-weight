@@ -6,5 +6,10 @@ export default defineConfig({
   // Relative asset URLs, because Electron loads the page from disk.
   base: "./",
   plugins: [react(), tailwindcss()],
-  build: { outDir: "out/renderer", emptyOutDir: true },
+  build: {
+    outDir: "out/renderer",
+    emptyOutDir: true,
+    // Inlined fonts would be blocked by the page's Content Security Policy.
+    assetsInlineLimit: 0,
+  },
 });

@@ -1,5 +1,5 @@
 // Scans one folder, then stays alive to answer "what is inside this folder" from memory.
-const fs = require("fs");
+const fs = require("./fs");
 const path = require("path");
 const { Worker, parentPort, workerData } = require("worker_threads");
 const { RULES, findRule, findCategory } = require("./rules");

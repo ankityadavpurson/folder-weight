@@ -21,10 +21,7 @@ const sumSizes = (items) => items.reduce((sum, item) => sum + item.size, 0);
 
 function Size({ bytes, className = "" }) {
   return (
-    <BodyText
-      as="span"
-      className={`shrink-0 whitespace-nowrap font-mono ${className}`}
-    >
+    <BodyText as="span" className={`shrink-0 whitespace-nowrap ${className}`}>
       {formatSize(bytes)}
     </BodyText>
   );
@@ -36,19 +33,19 @@ function Row({ recommendation, selected, onToggle, onDetails }) {
   const count = paths.filter((path) => selected.has(path)).length;
 
   return (
-    <Flex align="center" gap={2} className="px-5 py-2">
+    <Flex align="center" gap={2} className="py-2.5 pl-5 pr-3">
       <Flex className="min-w-0 flex-1" direction="column" gap={0}>
         <Checkbox
-          label={<span className="font-semibold">{title}</span>}
+          label={<span className="font-medium leading-5">{title}</span>}
           checked={count === paths.length}
           indeterminate={count > 0 && count < paths.length}
           onChange={(checked) => onToggle(paths, checked)}
         />
-        <HelperText className="truncate pl-6 font-mono" title={paths[0]}>
+        <HelperText className="truncate pl-6" title={paths[0]}>
           {paths.length === 1 ? paths[0] : `${paths.length} locations`}
         </HelperText>
       </Flex>
-      <Size bytes={size} className="font-semibold" />
+      <Size bytes={size} className="font-medium" />
       <Button
         variant="flat"
         className="!px-1.5"
@@ -73,7 +70,7 @@ export default function Recommendations({
   const selectedSize = sumSizes(
     recommendations
       .flatMap((recommendation) => recommendation.locations)
-      .filter((location) => selected.has(location.path))
+      .filter((location) => selected.has(location.path)),
   );
 
   return (
@@ -82,11 +79,15 @@ export default function Recommendations({
       headingLevel={2}
       subtitle="Select items to build a cleanup script"
       padded={false}
-      className="min-h-0 w-full shrink-0 lg:w-96 [&>div]:min-h-0 [&>div]:overflow-y-auto"
+      className="min-h-0 w-full shrink-0 lg:w-96 [&>div]:relative [&>div]:min-h-0 [&>div]:overflow-y-auto"
       footer={
         recommendations.length > 0 && (
           <Flex align="center" justify="between">
-            <Size bytes={selectedSize} className="font-semibold" />
+            <BodyText as="span">
+              {selected.size === 0
+                ? "Nothing selected"
+                : `${formatSize(selectedSize)} selected`}
+            </BodyText>
             <Button
               disabled={selected.size === 0}
               onClick={() => setScriptOpen(true)}
@@ -109,9 +110,7 @@ export default function Recommendations({
         return (
           <Stack key={tier} gap={0}>
             <Flex align="center" justify="between" className="px-5 py-3">
-              <Chip size="sm" tone={tone}>
-                {label}
-              </Chip>
+              <Chip tone={tone}>{label}</Chip>
               <Size bytes={sumSizes(rows)} className="!text-app-muted" />
             </Flex>
             {rows.map((recommendation) => (
@@ -145,7 +144,7 @@ export default function Recommendations({
                   <Checkbox
                     className="min-w-0"
                     label={
-                      <span className="break-all py-1 font-mono text-xs leading-4">
+                      <span className="break-all py-1 text-sm leading-5">
                         {path}
                       </span>
                     }

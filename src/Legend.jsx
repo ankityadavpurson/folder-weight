@@ -14,19 +14,21 @@ export default function Legend({ items, mode }) {
   const hatched = mode === "category" && shown.some((item) => item.tier);
 
   return (
-    <Flex gap={2} wrap>
+    <Flex gap={4} wrap>
       {entries.map(({ label, color }) => (
         <Chip
           key={label}
-          size="sm"
-          leading={<span className="h-2.5 w-2.5" style={{ background: color }} />}
+          className="!border-0 !bg-transparent !font-normal !text-app-soft [&>span]:!px-0"
+          leading={
+            <span className="h-2.5 w-2.5" style={{ background: color }} />
+          }
         >
           {label}
         </Chip>
       ))}
       {hatched && (
         <Chip
-          size="sm"
+          className="!border-0 !bg-transparent !font-normal !text-app-soft [&>span]:!px-0"
           leading={
             <span
               className="h-2.5 w-2.5"

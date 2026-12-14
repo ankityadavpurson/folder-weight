@@ -3,3 +3,71 @@
 @import "xedonium/tailwind-v4.css";
 /* xedonium ships Tailwind class names inside its compiled JS */
 @source "../node_modules/xedonium/dist";
+
+/*
+ * Type scale. Xedonium sets most of its text in text-xs and text-sm, so changing them here keeps the whole app in step:
+ *   xs 13px  secondary text, buttons, chips, tiles
+ *   sm 14px  body text and list rows
+ *   base 16px  panel titles
+ *   lg 18px  the open folder and its size
+ *   2xl 24px  the size on large tiles
+ */
+@theme {
+  --font-sans: "Hanken Grotesk Variable", "Segoe UI", sans-serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Sentence case instead of Xedonium's spaced-out capitals, which are hard to scan with this many names around. */
+.uppercase {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+main section > header h2,
+[role="dialog"] h2 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+/* The header is the window's title bar: drag it to move the window, double-click it to maximize. */
+.title-bar {
+  -webkit-app-region: drag;
+}
+
+.title-bar button,
+.window-controls,
+[role="dialog"] {
+  -webkit-app-region: no-drag;
+}
+
+/* One line at any width. Long names are cut off, and the open folder keeps its space the longest. */
+.breadcrumb ol {
+  flex-wrap: nowrap;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+
+.breadcrumb li {
+  min-width: 2.5rem;
+}
+
+.breadcrumb li > :first-child {
+  min-width: 0;
+}
+
+.breadcrumb li:first-child:not(:last-child) {
+  flex-shrink: 3;
+}
+
+.breadcrumb li:last-child:not(:first-child) {
+  flex-shrink: 0;
+  max-width: 50%;
+}

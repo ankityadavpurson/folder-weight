@@ -1,6 +1,6 @@
 // Reads batches of folders for worker.js. Several of these run at once, because looking up file sizes one at a
 // time is slow on Windows.
-const fs = require("fs");
+const fs = require("./fs");
 const path = require("path");
 const { parentPort } = require("worker_threads");
 

@@ -9,11 +9,13 @@ import { ToggleButton } from "xedonium/ToggleButton";
 import { ToggleButtonGroup } from "xedonium/ToggleButtonGroup";
 import ExternalLinkIcon from "xedonium/icons/ExternalLink";
 import ItemList from "./ItemList";
-import Legend from "./Legend";
 import Treemap from "./Treemap";
 import { formatSize } from "./format";
 
-/** The folders from the scanned one down to the open one. */
+/**
+ * The folders from the scanned one down to the open one. In deep folders the middle ones fold into a "…" that goes
+ * one step up from the folders still shown.
+ */
 function getCrumbs(rootPath, path) {
   const crumbs = [{ label: rootPath, href: rootPath }];
   let current = rootPath.replace(/\\$/, "");
@@ -22,7 +24,16 @@ function getCrumbs(rootPath, path) {
     current += `\\${name}`;
     crumbs.push({ label: name, href: current });
   }
-  return crumbs;
+  if (crumbs.length > 4)
+    crumbs.splice(1, crumbs.length - 3, { ...crumbs.at(-3), label: "…" });
+  return crumbs.map(({ label, href }) => ({
+    href,
+    label: (
+      <span className="block truncate" title={href}>
+        {label}
+      </span>
+    ),
+  }));
 }
 
 export default function Explorer({ rootPath, view, onOpen }) {
@@ -64,19 +75,20 @@ export default function Explorer({ rootPath, view, onOpen }) {
             items={getCrumbs(rootPath, view.path)}
             linkComponent={CrumbLink}
             linkProp="href"
-            className="min-w-0 [&_ol]:normal-case [&_ol]:tracking-normal"
+            className="breadcrumb min-w-0 flex-1"
           />
           <Flex align="center" gap={2} className="shrink-0">
-            <BodyText as="span" className="font-mono">
+            <BodyText as="span" className="!text-lg font-semibold">
               {formatSize(view.size)}
             </BodyText>
             <Button
               variant="flat"
+              className="-mr-2 !p-2"
               tooltip="Show in Explorer"
               aria-label="Show in Explorer"
               onClick={() => window.electron.showInFolder(view.path)}
             >
-              <ExternalLinkIcon />
+              <ExternalLinkIcon className="h-5 w-5" />
             </Button>
           </Flex>
         </Flex>
@@ -92,7 +104,7 @@ export default function Explorer({ rootPath, view, onOpen }) {
           <Stack
             key={view.path}
             gap={6}
-            className="min-h-[26rem] flex-1 basis-0 overflow-y-auto"
+            className="min-h-[20rem] flex-1 basis-0 overflow-y-auto"
           >
             {[
               ["Folders", true],
@@ -116,7 +128,6 @@ export default function Explorer({ rootPath, view, onOpen }) {
                 onOpen={onOpen}
                 onShowAll={() => setMode("list")}
               />
-              <Legend items={view.items} mode={mode} />
             </>
           )
         )}
