@@ -1,23 +1,29 @@
 const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
-const fs = require("fs");
 const path = require("path");
+const { Worker } = require("worker_threads");
 
 let mainWindow;
 
 app.whenReady().then(() => {
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 900,
+    height: 700,
+    minWidth: 480,
+    minHeight: 400,
+    title: "folder-weight",
+    backgroundColor: "#252529",
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       nodeIntegration: false,
       contextIsolation: true,
-      // devTools: false,
     },
   });
 
-  mainWindow.loadFile("index.html");
+  mainWindow.loadFile(path.join(__dirname, "out", "renderer", "index.html"));
 });
+
+app.on("window-all-closed", () => app.quit());
 
 ipcMain.handle("select-folder", async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -26,31 +32,20 @@ ipcMain.handle("select-folder", async () => {
   return result.filePaths[0] || null;
 });
 
-ipcMain.handle("get-folder-size", async (_, folderPath) => {
-  function getSize(directory) {
-    let totalSize = 0;
-    let items = fs.readdirSync(directory, { withFileTypes: true });
+// Scanning runs in a worker so a large folder does not freeze the window.
+ipcMain.handle(
+  "get-folder-size",
+  (_, folderPath) =>
+    new Promise((resolve, reject) => {
+      const worker = new Worker(path.join(__dirname, "scan-worker.js"), {
+        workerData: folderPath,
+      });
+      worker.once("message", resolve);
+      worker.once("error", reject);
+      worker.once("exit", () => reject(new Error("The scan stopped early")));
+    })
+);
 
-    let data = items.map((item) => {
-      let fullPath = path.join(directory, item.name);
-      let size = item.isFile()
-        ? fs.statSync(fullPath).size
-        : getSize(fullPath).totalSize;
-
-      totalSize += size;
-      return { name: item.name, size, isFolder: item.isDirectory() };
-    });
-
-    return { totalSize, data };
-  }
-
-  return getSize(folderPath);
-});
-
-ipcMain.handle("show-in-folder", async (_, path) => {
-  try {
-    shell.showItemInFolder(path);
-  } catch (error) {
-    console.error("Error showing item in folder:", error);
-  }
+ipcMain.handle("show-in-folder", (_, itemPath) => {
+  shell.showItemInFolder(path.normalize(itemPath));
 });

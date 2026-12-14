@@ -1,15 +1,42 @@
 {
-  "name": "folder-weights",
+  "name": "folder-weight",
+  "productName": "folder-weight",
   "version": "1.0.0",
   "description": "App for file and folder size",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder --win"
   },
   "author": "Ankit",
   "license": "MIT",
   "private": true,
   "devDependencies": {
-    "electron": "^35.1.2"
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2",
+    "xedonium": "^1.31.0"
+  },
+  "build": {
+    "appId": "com.folder.app",
+    "productName": "folder-weight",
+    "files": [
+      "main.js",
+      "preload.js",
+      "scan-worker.js",
+      "out/renderer/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "directories": {
+      "output": "dist"
+    }
   }
 }

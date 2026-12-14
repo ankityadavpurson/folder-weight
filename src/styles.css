@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "xedonium/styles.css" layer(base);
+@import "xedonium/tailwind-v4.css";
+/* xedonium ships Tailwind class names inside its compiled JS */
+@source "../node_modules/xedonium/dist";
