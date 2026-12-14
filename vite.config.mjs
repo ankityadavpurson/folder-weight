@@ -9,6 +9,7 @@ export default defineConfig({
   build: {
     outDir: "out/renderer",
     emptyOutDir: true,
+    rolldownOptions: { input: ["index.html", "splash.html"] },
     // Inlined fonts would be blocked by the page's Content Security Policy.
     assetsInlineLimit: 0,
   },

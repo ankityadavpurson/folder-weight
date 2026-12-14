@@ -8,13 +8,13 @@ import { Card } from "xedonium/Card";
 import { Flex } from "xedonium/Flex";
 import { Loader } from "xedonium/Loader";
 import { Stack } from "xedonium/Stack";
-import HardDriveIcon from "xedonium/icons/HardDrive";
 import HomeIcon from "xedonium/icons/Home";
 import MoonIcon from "xedonium/icons/Moon";
 import RefreshIcon from "xedonium/icons/RefreshCw";
 import SunIcon from "xedonium/icons/Sun";
 import { useTheme } from "xedonium/theme";
 import Explorer from "./Explorer";
+import Logo from "./Logo";
 import Recommendations from "./Recommendations";
 import TitleBarButton from "./TitleBarButton";
 import WindowControls from "./WindowControls";
@@ -96,7 +96,7 @@ export default function App() {
         <AppBar
           embedded
           brand="folder-weight"
-          logo={<HardDriveIcon className="h-5 w-5" />}
+          logo={<Logo className="h-7 w-7" />}
           brandHref="#"
           hideBrandOnMobile
           themeToggle={false}

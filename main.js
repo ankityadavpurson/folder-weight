@@ -2,16 +2,49 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const path = require("path");
 const { Worker } = require("worker_threads");
 
+const RENDERER = path.join(__dirname, "out", "renderer");
+// The packaged app has its icon built in.
+const ICON = app.isPackaged
+  ? undefined
+  : path.join(__dirname, "build", "icon.ico");
+// Loading often takes less than this. Without a minimum the splash screen would only flicker.
+const MIN_SPLASH_TIME = 1200;
+
 let mainWindow;
 
-app.whenReady().then(() => {
+/** Opens the splash screen. Resolves with its window once it has been on screen for the minimum time. */
+async function showSplash() {
+  const splash = new BrowserWindow({
+    width: 360,
+    height: 260,
+    show: false,
+    frame: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    title: "folder-weight",
+    icon: ICON,
+  });
+  splash.once("ready-to-show", () => splash.show());
+  // The app must still open if the splash screen cannot.
+  await splash.loadFile(path.join(RENDERER, "splash.html")).catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve, MIN_SPLASH_TIME));
+  return splash;
+}
+
+app.whenReady().then(async () => {
+  const splashShown = showSplash();
+
   mainWindow = new BrowserWindow({
+    show: false,
     width: 1280,
     height: 820,
     minWidth: 480,
     minHeight: 480,
     title: "folder-weight",
     backgroundColor: "#252529",
+    icon: ICON,
     // The page draws its own title bar and window buttons (src/WindowControls.jsx).
     titleBarStyle: "hidden",
     webPreferences: {
@@ -26,7 +59,13 @@ app.whenReady().then(() => {
   mainWindow.on("maximize", sendMaximized);
   mainWindow.on("unmaximize", sendMaximized);
 
-  mainWindow.loadFile(path.join(__dirname, "out", "renderer", "index.html"));
+  // A page that fails to load is shown as well, so the app never runs without a window.
+  const [splash] = await Promise.all([
+    splashShown,
+    mainWindow.loadFile(path.join(RENDERER, "index.html")).catch(() => {}),
+  ]);
+  mainWindow.show();
+  if (!splash.isDestroyed()) splash.destroy();
 });
 
 app.on("window-all-closed", () => app.quit());
